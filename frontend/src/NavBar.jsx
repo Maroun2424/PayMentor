@@ -9,12 +9,17 @@ export default function NavBar() {
   }
 
   return (
-    <div style={{ display: "flex", gap: 12, padding: 12, borderBottom: "1px solid #333" }}>
-      <Link to="/">Missions</Link>
-      <Link to="/login">Login</Link>
-      <Link to="/register">Register</Link>
+    <div className="nav">
+      <div className="navInner">
+        <Link className="brand" to="/missions">
+          M1G2
+        </Link>
+        <Link to="/missions">Missions</Link>
+        <Link to="/login">Login</Link>
+        <Link to="/register">Register</Link>
 
-      <div style={{ marginLeft: "auto" }}>
+        <div className="spacer" />
+
         {token ? <button onClick={logout}>Logout</button> : null}
       </div>
     </div>

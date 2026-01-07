@@ -13,11 +13,16 @@ export default function Login() {
   }
 
   return (
+  <div className="card">
+    <h2>Login</h2>
     <form onSubmit={handleLogin}>
-      <h2>Login</h2>
-      <input placeholder="username" onChange={e => setUsername(e.target.value)} />
-      <input type="password" placeholder="password" onChange={e => setPassword(e.target.value)} />
-      <button>Login</button>
+      <div className="formRow">
+        <input placeholder="username" onChange={e => setUsername(e.target.value)} />
+        <input type="password" placeholder="password" onChange={e => setPassword(e.target.value)} />
+        <button>Login</button>
+      </div>
     </form>
-  );
+  </div>
+);
+
 }
