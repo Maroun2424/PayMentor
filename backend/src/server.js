@@ -2,10 +2,16 @@ require("dotenv").config();
 const app = require("./app");
 const { connectDb } = require("./config/db");
 
-const PORT = 3000;
+const PORT = process.env.PORT || 3000;
+const mongoUri = process.env.MONGO_URI;
 
 async function start() {
-  await connectDb(process.env.MONGO_URI);
+  if (!mongoUri) {
+    console.error("Missing MONGO_URI in environment variables");
+    process.exit(1);
+  }
+
+  await connectDb(mongoUri);
   app.listen(PORT, () => console.log(`Server running on port ${PORT}`));
 }
 
