@@ -4,12 +4,12 @@ const { requireAuth } = require("../middlewares/auth.middleware");
 
 const router = express.Router();
 
-router.get("/missions", async (req, res) => {
+router.get("/", async (req, res) => {
   const missions = await Mission.find().populate("company", "username role");
   res.json(missions);
 });
 
-router.post("/missions", requireAuth, async (req, res) => {
+router.post("/", requireAuth, async (req, res) => {
   if (req.user.role !== "COMPANY") {
     return res.status(403).json({ message: "Forbidden" });
   }
@@ -28,6 +28,23 @@ router.post("/missions", requireAuth, async (req, res) => {
   });
 
   res.status(201).json(mission);
+});
+
+router.get("/:id", async (req, res) => {
+  try {
+    const mission = await Mission.findById(req.params.id).populate(
+      "company",
+      "username role"
+    );
+
+    if (!mission) {
+      return res.status(404).json({ message: "Mission not found" });
+    }
+
+    return res.json(mission);
+  } catch (error) {
+    return res.status(404).json({ message: "Mission not found" });
+  }
 });
 
 module.exports = router;
