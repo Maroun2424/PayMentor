@@ -1,5 +1,7 @@
 const express = require("express");
 const cors = require("cors");
+const helmet = require("helmet");
+const rateLimit = require("express-rate-limit");
 
 const authRoutes = require("./routes/auth.routes");
 const userRoutes = require("./routes/user.routes");
@@ -11,7 +13,25 @@ require("./config/passport");
 
 const app = express();
 
-app.use(cors());
+// Secure HTTP headers
+app.use(helmet());
+
+// CORS (frontend)
+app.use(
+  cors({
+    origin: "http://localhost:5173",
+    credentials: true,
+  })
+);
+
+// Rate limiting
+const limiter = rateLimit({
+  windowMs: 15 * 60 * 1000, // 15 minutes
+  max: 100, // max 100 requests / IP
+});
+
+app.use(limiter);
+
 app.use(express.json());
 
 app.use("/auth", authRoutes);
