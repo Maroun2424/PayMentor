@@ -1,5 +1,6 @@
-﻿const express = require("express");
+const express = require("express");
 const fetch = require("node-fetch");
+const { fetchExampleProduct } = require("../services/external.service");
 
 const router = express.Router();
 
@@ -70,6 +71,17 @@ router.get("/rates", async (req, res) => {
       }
       return res.status(502).json({ message: "External API unavailable" });
     }
+  }
+});
+
+router.get("/example", async (req, res) => {
+  try {
+    const data = await fetchExampleProduct();
+    return res.json({ source: "dummyjson", data });
+  } catch (error) {
+    return res
+      .status(502)
+      .json({ message: "External example API unavailable" });
   }
 });
 

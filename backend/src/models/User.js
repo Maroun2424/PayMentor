@@ -78,6 +78,10 @@ const UserSchema = new mongoose.Schema({
     type: String,
     default: "",
   },
+  balance: {
+    type: Number,
+    default: 0,
+  },
 });
 
 UserSchema.plugin(passportLocalMongoose);

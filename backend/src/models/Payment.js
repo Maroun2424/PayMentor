@@ -13,7 +13,7 @@ const PaymentSchema = new mongoose.Schema(
     },
     status: {
       type: String,
-      enum: ["PENDING", "PAID"],
+      enum: ["PENDING", "PAID", "NOT_APPLICABLE"],
       default: "PENDING",
     },
   },
