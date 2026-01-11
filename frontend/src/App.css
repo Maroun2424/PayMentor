@@ -45,9 +45,19 @@
   margin-left: auto;
 }
 
-.userBadge {
-  font-weight: 600;
-  color: var(--muted);
+.navBadge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: #e8f3f1;
+  color: var(--primary);
+  font-weight: 700;
+  border: 1px solid #cfe6e2;
+  font-size: 12px;
+  text-decoration: none;
 }
 
 .pageHeader {
@@ -67,6 +77,19 @@
 .pageTitle {
   margin: 0;
   font-size: 28px;
+}
+
+.heroCard {
+  margin-bottom: 16px;
+}
+
+.heroTitle {
+  margin-bottom: 6px;
+  font-size: 32px;
+}
+
+.heroTagline {
+  margin: 0;
 }
 
 .card {
@@ -114,29 +137,22 @@
   flex-wrap: wrap;
 }
 
-.formStack {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  margin-top: 12px;
+.formRowSplit {
+  justify-content: space-between;
+  align-items: center;
 }
 
-.actions {
-  display: flex;
-  justify-content: flex-end;
-  margin-top: 12px;
-}
-
-.applicationRow {
+.checkboxRow {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  padding: 10px 0;
-  border-top: 1px solid var(--border);
+  gap: 8px;
+  color: var(--muted);
+  font-size: 14px;
 }
 
-.applicationRow:first-of-type {
-  border-top: 0;
+.linkMuted {
+  color: var(--muted);
+  font-size: 14px;
 }
 
 input,
@@ -147,6 +163,17 @@ select {
   background: #fff;
   color: var(--text);
   min-width: 200px;
+}
+
+textarea {
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: #fff;
+  color: var(--text);
+  min-width: 200px;
+  min-height: 120px;
+  width: 100%;
 }
 
 button,
@@ -167,6 +194,11 @@ button,
 button:hover,
 .btn:hover {
   filter: brightness(0.95);
+}
+
+button:disabled {
+  opacity: 0.7;
+  cursor: not-allowed;
 }
 
 .btn-outline {
@@ -190,34 +222,143 @@ button:hover,
   border: 1px solid #c7d2fe;
 }
 
-.notice {
-  border-radius: 12px;
-  padding: 12px 14px;
-  margin-bottom: 16px;
+.statusBadge {
+  padding: 6px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
   border: 1px solid transparent;
 }
 
-.noticeRow {
+.status-open {
+  background: #e0f2fe;
+  color: #075985;
+  border-color: #bae6fd;
+}
+
+.status-in_progress {
+  background: #fef3c7;
+  color: #92400e;
+  border-color: #fde68a;
+}
+
+.status-done {
+  background: #dcfce7;
+  color: #166534;
+  border-color: #bbf7d0;
+}
+
+.profileGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 16px;
+}
+
+.infoCard {
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 16px;
+  background: #fff;
+}
+
+.settingsGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 16px;
+  margin-top: 16px;
+}
+
+.dangerCard {
+  border-color: #f5c2c2;
+  background: #fff7f7;
+}
+
+.chipGroup {
   display: flex;
-  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.chip {
+  padding: 6px 10px;
+  border-radius: 999px;
+  background: #eef2f7;
+  color: #1f2937;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.linkList {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 12px;
+}
+
+.linkList a {
+  color: var(--primary);
+  font-weight: 600;
+}
+
+.reviewItem {
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+  margin-top: 12px;
+}
+
+.listRow {
+  display: flex;
   justify-content: space-between;
+  gap: 12px;
+  align-items: center;
+  padding: 10px 0;
+  border-top: 1px solid var(--border);
+}
+
+.formStack {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 12px;
+}
+
+.actions {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 12px;
+}
+
+.authCard {
+  padding: 24px;
+}
+
+.authGrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 24px;
+  align-items: start;
+}
+
+.authInfo h2 {
+  margin-top: 0;
+}
+
+.authForm form {
+  display: flex;
+  flex-direction: column;
   gap: 12px;
 }
 
-.notice.info {
-  background: #f1f5f9;
-  color: #1e293b;
-  border-color: #cbd5f5;
+.demoBlock {
+  margin-top: 16px;
+  display: grid;
+  gap: 8px;
 }
 
-.notice.success {
-  background: #ecfdf3;
-  color: #0f5132;
-  border-color: #b7f7d3;
-}
-
-.notice.error {
-  background: #fef2f2;
-  color: #991b1b;
-  border-color: #fecaca;
+@media (max-width: 900px) {
+  .authGrid {
+    grid-template-columns: 1fr;
+  }
 }

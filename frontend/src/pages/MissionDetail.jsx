@@ -1,98 +1,170 @@
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import {
-  acceptApplication,
   applyToMission,
   getApplications,
   getMissionById,
+  getMe,
+  getMyApplications,
+  createReview,
+  updateApplication,
 } from "../api";
-import { useAuth } from "../auth/AuthContext";
-import Notice from "../components/Notice";
+import Alert from "../components/Alert";
 
 export default function MissionDetail() {
   const { id } = useParams();
-  const { user, token } = useAuth();
   const [mission, setMission] = useState(null);
   const [loading, setLoading] = useState(true);
-  const [appsLoading, setAppsLoading] = useState(false);
+  const [message, setMessage] = useState("");
+  const [messageType, setMessageType] = useState("info");
+  const [appsMessage, setAppsMessage] = useState("");
+  const [appsMessageType, setAppsMessageType] = useState("info");
   const [applications, setApplications] = useState([]);
-  const [notice, setNotice] = useState(null);
-  const [fallback, setFallback] = useState(false);
+  const [appsLoading, setAppsLoading] = useState(false);
+  const [user, setUser] = useState(null);
+  const [myApplications, setMyApplications] = useState([]);
+  const [reviewForm, setReviewForm] = useState({
+    appId: null,
+    rating: "5",
+    comment: "",
+  });
+  const [reviewMessage, setReviewMessage] = useState("");
+  const [reviewMessageType, setReviewMessageType] = useState("info");
 
-  async function loadMission() {
+  useEffect(() => {
+    let active = true;
+
     setLoading(true);
+    getMe()
+      .then((data) => {
+        if (active) setUser(data);
+      })
+      .catch(() => {});
+
+    getMissionById(id)
+      .then((data) => {
+        if (active) {
+          setMission(data);
+          setLoading(false);
+        }
+      })
+      .catch((error) => {
+        if (active) {
+          setMission(null);
+          setMessageType("error");
+          setMessage(
+            error?.response?.data?.message || "Mission introuvable."
+          );
+          setLoading(false);
+        }
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [id]);
+
+  useEffect(() => {
+    if (!user || user.role !== "FREELANCE") return;
+    let active = true;
+
+    getMyApplications()
+      .then((list) => {
+        if (!active) return;
+        setMyApplications(Array.isArray(list) ? list : []);
+      })
+      .catch(() => {});
+
+    return () => {
+      active = false;
+    };
+  }, [user]);
+
+  async function handleApply() {
+    setMessage("");
     try {
-      const res = await getMissionById(id);
-      setMission(res.mission);
-      setFallback(Boolean(res.fallback));
+      await applyToMission(id);
+      setMessageType("success");
+      setMessage("Candidature envoyee.");
+      if (user?.role === "FREELANCE") {
+        const list = await getMyApplications();
+        setMyApplications(Array.isArray(list) ? list : []);
+      }
     } catch (error) {
-      setNotice({ type: "error", message: error.message });
-      setMission(null);
-    } finally {
-      setLoading(false);
+      setMessageType("error");
+      setMessage(error.message);
     }
   }
 
-  async function loadApplications() {
+  async function handleLoadApplications() {
+    setAppsMessage("");
+    setAppsMessageType("info");
     setAppsLoading(true);
     try {
       const list = await getApplications(id);
       setApplications(Array.isArray(list) ? list : []);
     } catch (error) {
-      setNotice({ type: "error", message: error.message });
+      setAppsMessageType("error");
+      setAppsMessage(error.message);
     } finally {
       setAppsLoading(false);
     }
   }
 
-  async function handleApply() {
-    setNotice(null);
-    if (!token) {
-      setNotice({ type: "error", message: "Connectez-vous pour postuler." });
-      return;
+  async function handleUpdate(appId, status) {
+    setAppsMessage("");
+    try {
+      const updated = await updateApplication(appId, status);
+      setApplications((prev) =>
+        prev.map((app) => (app._id === updated._id ? updated : app))
+      );
+      setAppsMessageType("success");
+      setAppsMessage("Candidature mise a jour.");
+    } catch (error) {
+      setAppsMessageType("error");
+      setAppsMessage(error.message);
     }
-    if (user?.role !== "FREELANCE") {
-      setNotice({
-        type: "error",
-        message: "Seuls les freelances peuvent postuler.",
+  }
+
+  async function handleReviewSubmit(e, app) {
+    e.preventDefault();
+    setReviewMessage("");
+    setReviewMessageType("info");
+    try {
+      await createReview({
+        missionId: mission._id,
+        freelanceId: app.freelance?._id || app.freelance,
+        rating: Number(reviewForm.rating),
+        comment: reviewForm.comment,
       });
-      return;
-    }
-    try {
-      await applyToMission(id);
-      setNotice({ type: "success", message: "Candidature envoyee." });
+      setReviewMessageType("success");
+      setReviewMessage("Avis enregistre.");
+      setReviewForm({ appId: null, rating: "5", comment: "" });
     } catch (error) {
-      setNotice({ type: "error", message: error.message });
+      setReviewMessageType("error");
+      setReviewMessage(error.message);
     }
   }
 
-  async function handleAccept(appId) {
-    setNotice(null);
-    try {
-      await acceptApplication(appId);
-      await loadApplications();
-    } catch (error) {
-      setNotice({ type: "error", message: error.message });
-    }
-  }
-
-  useEffect(() => {
-    loadMission();
-  }, [id]);
+  const companyId = mission?.company?._id || mission?.company;
+  const isCompanyOwner =
+    user?.role === "COMPANY" &&
+    companyId &&
+    String(companyId) === String(user?.id);
+  const myApplication = myApplications.find(
+    (app) => String(app.mission?._id || app.mission) === String(id)
+  );
 
   return (
     <div>
       <div className="pageHeader">
         <h2 className="pageTitle">Detail mission</h2>
         <div className="inlineActions">
-          {fallback ? <span className="badge">Mode fallback</span> : null}
           <Link className="btn btn-outline" to="/missions">
             Retour
           </Link>
         </div>
       </div>
-
-      <Notice type={notice?.type}>{notice?.message}</Notice>
 
       {loading ? (
         <div className="card">
@@ -100,17 +172,28 @@ export default function MissionDetail() {
         </div>
       ) : null}
 
-      {!loading && !mission ? (
-        <div className="card">
-          <p className="muted">Mission introuvable.</p>
-        </div>
-      ) : null}
+      <Alert type={messageType}>{message}</Alert>
 
       {!loading && mission ? (
         <div className="card">
-          <h3 className="cardTitle">{mission.title}</h3>
+          <div className="cardHeader">
+            <h3 className="cardTitle">{mission.title}</h3>
+            <span
+              className={`statusBadge status-${(mission.status || "OPEN").toLowerCase()}`}
+            >
+              {mission.status}
+            </span>
+          </div>
           <div className="meta">Budget: {mission.budget} EUR</div>
-          <div className="meta">Status: {mission.status}</div>
+          <div className="meta">
+            Entreprise:{" "}
+            {mission.company?.companyName || mission.company?.username || "N/A"}
+          </div>
+          {companyId ? (
+            <Link className="btn btn-outline" to={`/companies/${companyId}`}>
+              Voir l'entreprise
+            </Link>
+          ) : null}
           {mission.description ? (
             <p className="cardBody">{mission.description}</p>
           ) : (
@@ -118,37 +201,126 @@ export default function MissionDetail() {
           )}
           {user?.role === "FREELANCE" ? (
             <div className="actions">
-              <button onClick={handleApply}>Postuler</button>
+              <button onClick={handleApply} disabled={Boolean(myApplication)}>
+                {myApplication ? "Deja candidate" : "Candidater"}
+              </button>
             </div>
+          ) : null}
+          {user?.role === "FREELANCE" && myApplication ? (
+            <p className="meta">
+              Statut de votre candidature: {myApplication.status}
+            </p>
           ) : null}
         </div>
       ) : null}
 
-      {user?.role === "COMPANY" ? (
+      {isCompanyOwner ? (
         <div className="card">
           <div className="cardHeader">
             <h3 className="cardTitle">Candidatures</h3>
-            <button className="btn btn-outline" onClick={loadApplications}>
+            <button className="btn btn-outline" onClick={handleLoadApplications}>
               {appsLoading ? "..." : "Charger"}
             </button>
           </div>
-          {applications.length === 0 ? (
+          <Alert type={appsMessageType}>{appsMessage}</Alert>
+          <Alert type={reviewMessageType}>{reviewMessage}</Alert>
+          {!appsLoading && applications.length === 0 ? (
             <p className="muted">Aucune candidature.</p>
-          ) : (
-            applications.map((app) => (
-              <div key={app._id} className="applicationRow">
+          ) : null}
+          {applications.map((app) => (
+            <div key={app._id} className="card">
+              <div className="cardHeader">
                 <div>
                   <div className="cardTitle">
-                    {app.username || "Candidat"}
+                    {app.freelance?.firstName ||
+                    app.freelance?.username ||
+                    app.freelance?.lastName
+                      ? `${app.freelance?.firstName || ""} ${
+                          app.freelance?.lastName || ""
+                        }`.trim() || app.freelance?.username
+                      : "Candidat"}
                   </div>
+                  <div className="meta">{app.freelance?.headline || ""}</div>
                   <div className="meta">Status: {app.status}</div>
+                  {app.freelance?._id ? (
+                    <Link
+                      className="btn btn-outline"
+                      to={`/freelances/${app.freelance._id}`}
+                    >
+                      Voir le profil
+                    </Link>
+                  ) : null}
                 </div>
-                {app.status === "PENDING" ? (
-                  <button onClick={() => handleAccept(app._id)}>Accepter</button>
-                ) : null}
+                <div className="actions">
+                  <button onClick={() => handleUpdate(app._id, "ACCEPTED")}>
+                    Accepter
+                  </button>
+                  <button onClick={() => handleUpdate(app._id, "REJECTED")}>
+                    Refuser
+                  </button>
+                </div>
               </div>
-            ))
-          )}
+              {app.status === "ACCEPTED" ? (
+                <div className="cardBody">
+                  {reviewForm.appId === app._id ? (
+                    <form
+                      onSubmit={(e) => handleReviewSubmit(e, app)}
+                      className="formStack"
+                    >
+                      <div className="formRow">
+                        <select
+                          value={reviewForm.rating}
+                          onChange={(e) =>
+                            setReviewForm((prev) => ({
+                              ...prev,
+                              rating: e.target.value,
+                            }))
+                          }
+                        >
+                          <option value="5">5</option>
+                          <option value="4">4</option>
+                          <option value="3">3</option>
+                          <option value="2">2</option>
+                          <option value="1">1</option>
+                        </select>
+                        <input
+                          placeholder="Commentaire"
+                          value={reviewForm.comment}
+                          onChange={(e) =>
+                            setReviewForm((prev) => ({
+                              ...prev,
+                              comment: e.target.value,
+                            }))
+                          }
+                        />
+                      </div>
+                      <div className="actions">
+                        <button type="submit">Envoyer l'avis</button>
+                        <button
+                          type="button"
+                          className="btn btn-outline"
+                          onClick={() =>
+                            setReviewForm({ appId: null, rating: "5", comment: "" })
+                          }
+                        >
+                          Annuler
+                        </button>
+                      </div>
+                    </form>
+                  ) : (
+                    <button
+                      className="btn btn-outline"
+                      onClick={() =>
+                        setReviewForm({ appId: app._id, rating: "5", comment: "" })
+                      }
+                    >
+                      Laisser un avis
+                    </button>
+                  )}
+                </div>
+              ) : null}
+            </div>
+          ))}
         </div>
       ) : null}
     </div>

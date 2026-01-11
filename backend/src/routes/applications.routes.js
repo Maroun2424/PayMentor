@@ -1,66 +1,61 @@
 const express = require("express");
 const Application = require("../models/Application");
-const Mission = require("../models/Mission");
 const { requireAuth } = require("../middlewares/auth.middleware");
 
 const router = express.Router();
 
-router.post("/missions/:id/apply", requireAuth, async (req, res) => {
+router.get("/applications/me", requireAuth, async (req, res) => {
   if (req.user.role !== "FREELANCE") {
-    return res.status(403).json({ message: "Only freelancers can apply" });
+    return res.status(403).json({ message: "Forbidden" });
   }
 
-  const mission = await Mission.findById(req.params.id);
-  if (!mission) {
-    return res.status(404).json({ message: "Mission not found" });
-  }
+  const applications = await Application.find({ freelance: req.user._id })
+    .populate("mission")
+    .sort({ createdAt: -1 });
 
-  const exists = await Application.findOne({
-    mission: mission._id,
-    freelance: req.user._id,
-  });
-
-  if (exists) {
-    return res.status(400).json({ message: "Already applied" });
-  }
-
-  const application = await Application.create({
-    mission: mission._id,
-    freelance: req.user._id,
-  });
-
-  res.status(201).json(application);
+  return res.json(applications);
 });
 
-router.get("/missions/:id/applications", requireAuth, async (req, res) => {
+router.patch("/applications/:appId", requireAuth, async (req, res) => {
   if (req.user.role !== "COMPANY") {
-    return res.status(403).json({ message: "Only companies can see applications" });
+    return res.status(403).json({ message: "Forbidden" });
   }
 
-  const applications = await Application.find({
-    mission: req.params.id,
-  }).populate("freelance", "username role");
-
-  res.json(applications);
-});
-
-router.patch("/applications/:id/accept", requireAuth, async (req, res) => {
-  if (req.user.role !== "COMPANY") {
-    return res.status(403).json({ message: "Only companies can accept" });
+  const { status } = req.body;
+  if (!["ACCEPTED", "REJECTED"].includes(status)) {
+    return res.status(400).json({ message: "Invalid status" });
   }
 
-  const application = await Application.findById(req.params.id).populate("mission");
+  const application = await Application.findById(req.params.appId).populate(
+    "mission",
+    "company status"
+  );
+
   if (!application) {
     return res.status(404).json({ message: "Application not found" });
   }
 
-  application.status = "ACCEPTED";
+  if (
+    !application.mission ||
+    String(application.mission.company) !== String(req.user._id)
+  ) {
+    return res.status(403).json({ message: "Forbidden" });
+  }
+
+  application.status = status;
   await application.save();
 
-  application.mission.status = "IN_PROGRESS";
-  await application.mission.save();
+  if (status === "ACCEPTED" && application.mission) {
+    application.mission.status = "IN_PROGRESS";
+    await application.mission.save();
+  }
 
-  res.json({ message: "Application accepted" });
+  await application.populate(
+    "freelance",
+    "username role firstName lastName headline"
+  );
+
+  return res.json(application);
 });
 
 module.exports = router;

@@ -1,7 +1,7 @@
 import axios from "axios";
 
 const api = axios.create({
-  baseURL: "http://localhost:3000",
+  baseURL: "/api",
 });
 
 api.interceptors.request.use((config) => {
@@ -10,90 +10,25 @@ api.interceptors.request.use((config) => {
   return config;
 });
 
-const MOCK_MISSIONS_KEY = "mock_missions";
-const MOCK_APPS_KEY = "mock_applications";
+function getErrorMessage(error, fallback) {
+  return error?.response?.data?.message || fallback;
+}
 
-const defaultMockMissions = [
-  {
-    _id: "1",
-    title: "Landing page",
-    budget: 800,
-    status: "OPEN",
-    description: "Creation d'une landing page simple et responsive.",
-  },
-  {
-    _id: "2",
-    title: "Dashboard analytics",
-    budget: 1200,
-    status: "IN_PROGRESS",
-    description: "Mise en place d'un dashboard avec graphiques.",
-  },
-  {
-    _id: "3",
-    title: "Refonte UI",
-    budget: 600,
-    status: "DONE",
-    description: "Refonte legere du design pour ameliorer l'UX.",
-  },
-];
-
-function readLocal(key, fallback) {
+export async function register(payload) {
   try {
-    const raw = localStorage.getItem(key);
-    if (!raw) return fallback;
-    const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) ? parsed : fallback;
+    const res = await api.post("/auth/register", payload);
+    return res.data;
   } catch (error) {
-    return fallback;
+    throw new Error(getErrorMessage(error, "Impossible de creer le compte."));
   }
 }
 
-function writeLocal(key, value) {
-  localStorage.setItem(key, JSON.stringify(value));
-}
-
-function getMockMissions() {
-  const stored = readLocal(MOCK_MISSIONS_KEY, null);
-  if (stored) return stored;
-  writeLocal(MOCK_MISSIONS_KEY, defaultMockMissions);
-  return defaultMockMissions;
-}
-
-function setMockMissions(missions) {
-  writeLocal(MOCK_MISSIONS_KEY, missions);
-}
-
-function getMockApplications() {
-  return readLocal(MOCK_APPS_KEY, []);
-}
-
-function setMockApplications(applications) {
-  writeLocal(MOCK_APPS_KEY, applications);
-}
-
-export function normalizeError(error) {
-  return (
-    error?.response?.data?.message ||
-    error?.message ||
-    "Une erreur est survenue."
-  );
-}
-
-export async function register({ username, password, role }) {
+export async function login(payload) {
   try {
-    await api.post("/auth/register", { username, password, role });
-    return true;
-  } catch (error) {
-    throw new Error(normalizeError(error));
-  }
-}
-
-export async function login({ username, password }) {
-  try {
-    const res = await api.post("/auth/login", { username, password });
+    const res = await api.post("/auth/login", payload);
     return res.data.token;
   } catch (error) {
-    throw new Error(normalizeError(error));
+    throw new Error(getErrorMessage(error, "Impossible de se connecter."));
   }
 }
 
@@ -102,58 +37,92 @@ export async function getMe() {
     const res = await api.get("/me");
     return res.data;
   } catch (error) {
-    throw new Error(normalizeError(error));
+    throw new Error(getErrorMessage(error, "Impossible de charger le profil."));
+  }
+}
+
+export async function updateMe(payload) {
+  try {
+    const res = await api.patch("/me", payload);
+    return res.data;
+  } catch (error) {
+    throw new Error(
+      getErrorMessage(error, "Impossible de mettre a jour le profil.")
+    );
+  }
+}
+
+export async function getFreelancePublic(id) {
+  try {
+    const res = await api.get(`/freelances/${id}`);
+    return res.data;
+  } catch (error) {
+    throw new Error(
+      getErrorMessage(error, "Impossible de charger le profil.")
+    );
+  }
+}
+
+export async function getCompanyPublic(id) {
+  try {
+    const res = await api.get(`/companies/${id}`);
+    return res.data;
+  } catch (error) {
+    throw new Error(
+      getErrorMessage(error, "Impossible de charger l'entreprise.")
+    );
+  }
+}
+
+export async function getFreelanceReviews(id) {
+  try {
+    const res = await api.get(`/freelances/${id}/reviews`);
+    return res.data;
+  } catch (error) {
+    throw new Error(getErrorMessage(error, "Impossible de charger les avis."));
+  }
+}
+
+export async function createReview(payload) {
+  try {
+    const res = await api.post("/reviews", payload);
+    return res.data;
+  } catch (error) {
+    throw new Error(getErrorMessage(error, "Impossible de creer l'avis."));
+  }
+}
+
+export async function sendSupportMessage(payload) {
+  try {
+    const res = await api.post("/support/messages", payload);
+    return res.data;
+  } catch (error) {
+    throw new Error(
+      getErrorMessage(error, "Impossible d'envoyer le message.")
+    );
   }
 }
 
 export async function getMissions() {
-  try {
-    const res = await api.get("/missions");
-    return { items: res.data, fallback: false };
-  } catch (error) {
-    return { items: getMockMissions(), fallback: true };
-  }
+  const res = await api.get("/missions");
+  return res.data;
 }
 
 export async function getMissionById(id) {
   try {
     const res = await api.get(`/missions/${id}`);
-    return { mission: res.data, fallback: false };
+    return res.data;
   } catch (error) {
-    const { items } = await getMissions();
-    const found = items.find((m) => String(m._id) === String(id));
-    if (found) {
-      return { mission: found, fallback: true };
-    }
-    return {
-      mission: {
-        _id: id,
-        title: `Mission ${id}`,
-        budget: "N/A",
-        status: "UNKNOWN",
-        description: "Details indisponibles en mode fallback.",
-      },
-      fallback: true,
-    };
+    throw new Error(getErrorMessage(error, "Mission introuvable."));
   }
 }
 
-export async function createMission({ title, description, budget }) {
+export async function createMission(payload) {
   try {
-    const res = await api.post("/missions", { title, description, budget });
+    const res = await api.post("/missions", payload);
     return res.data;
   } catch (error) {
-    const missions = getMockMissions();
-    const newMission = {
-      _id: `mock-${Date.now()}`,
-      title,
-      description,
-      budget: Number(budget),
-      status: "OPEN",
-    };
-    const next = [newMission, ...missions];
-    setMockMissions(next);
-    return newMission;
+    throw new Error(getErrorMessage(error, "Impossible de creer la mission."));
   }
 }
 
@@ -162,16 +131,7 @@ export async function applyToMission(id) {
     const res = await api.post(`/missions/${id}/apply`);
     return res.data;
   } catch (error) {
-    const applications = getMockApplications();
-    const newApplication = {
-      _id: `app-${Date.now()}`,
-      missionId: id,
-      username: "Candidat",
-      status: "PENDING",
-    };
-    const next = [newApplication, ...applications];
-    setMockApplications(next);
-    return newApplication;
+    throw new Error(getErrorMessage(error, "Impossible de candidater."));
   }
 }
 
@@ -180,25 +140,45 @@ export async function getApplications(missionId) {
     const res = await api.get(`/missions/${missionId}/applications`);
     return res.data;
   } catch (error) {
-    return getMockApplications().filter(
-      (app) => String(app.missionId) === String(missionId)
+    throw new Error(
+      getErrorMessage(error, "Impossible de charger les candidatures.")
     );
   }
 }
 
-export async function acceptApplication(appId) {
+export async function getMyApplications() {
   try {
-    const res = await api.patch(`/applications/${appId}/accept`);
+    const res = await api.get("/applications/me");
     return res.data;
   } catch (error) {
-    const applications = getMockApplications();
-    const next = applications.map((app) =>
-      String(app._id) === String(appId)
-        ? { ...app, status: "ACCEPTED" }
-        : app
+    throw new Error(
+      getErrorMessage(error, "Impossible de charger vos candidatures.")
     );
-    setMockApplications(next);
-    return next.find((app) => String(app._id) === String(appId));
+  }
+}
+
+export async function updateApplication(appId, status) {
+  try {
+    const res = await api.patch(`/applications/${appId}`, { status });
+    return res.data;
+  } catch (error) {
+    throw new Error(
+      getErrorMessage(error, "Impossible de mettre a jour la candidature.")
+    );
+  }
+}
+
+export async function getRates(base = "EUR") {
+  try {
+    const res = await api.get(`/external/rates?base=${encodeURIComponent(base)}`);
+    return { ok: true, data: res.data };
+  } catch (error) {
+    return {
+      ok: false,
+      message:
+        error?.response?.data?.message ||
+        "Service de conversion indisponible.",
+    };
   }
 }
 

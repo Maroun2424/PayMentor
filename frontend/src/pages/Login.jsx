@@ -1,64 +1,92 @@
 import { useEffect, useState } from "react";
-import { useLocation, useNavigate } from "react-router-dom";
-import { login as loginRequest } from "../api";
-import { useAuth } from "../auth/AuthContext";
-import Notice from "../components/Notice";
+import { Link, useLocation, useNavigate } from "react-router-dom";
+import api from "../api";
+import Alert from "../components/Alert";
+import { setToken } from "../authStore";
 
 export default function Login() {
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
-  const [notice, setNotice] = useState(null);
+  const [message, setMessage] = useState("");
+  const [messageType, setMessageType] = useState("");
   const [loading, setLoading] = useState(false);
-  const { login } = useAuth();
+  const [remember, setRemember] = useState(false);
   const navigate = useNavigate();
   const location = useLocation();
 
+  useEffect(() => {
+    if (location.state?.username) {
+      setUsername(location.state.username);
+    }
+  }, [location.state]);
+
   async function handleLogin(e) {
     e.preventDefault();
-    setNotice(null);
-    if (!username || !password) {
-      setNotice({ type: "error", message: "Tous les champs sont requis." });
-      return;
-    }
-
-    setLoading(true);
+    setMessage("");
+    setMessageType("");
     try {
-      const token = await loginRequest({ username, password });
-      login(token);
+      setLoading(true);
+      const res = await api.post("/auth/login", { username, password });
+      setToken(res.data.token);
+      setMessageType("success");
+      setMessage("Connexion reussie.");
       navigate("/missions");
     } catch (error) {
-      setNotice({ type: "error", message: error.message });
+      setMessage(
+        error?.response?.data?.message || "Impossible de se connecter."
+      );
+      setMessageType("error");
     } finally {
       setLoading(false);
     }
   }
 
-  useEffect(() => {
-    if (location.state?.notice) {
-      setNotice(location.state.notice);
-    }
-  }, [location.state]);
-
   return (
-    <div className="card">
-      <h2>Login</h2>
-      <Notice type={notice?.type}>{notice?.message}</Notice>
-      <form onSubmit={handleLogin}>
-        <div className="formRow">
-          <input
-            placeholder="username"
-            value={username}
-            onChange={(e) => setUsername(e.target.value)}
-          />
-          <input
-            type="password"
-            placeholder="password"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-          />
-          <button disabled={loading}>{loading ? "..." : "Login"}</button>
+    <div className="card authCard">
+      <div className="authGrid">
+        <div className="authInfo">
+          <h2>Connexion</h2>
+          <p className="muted">
+            Accedez a vos missions, candidatures et espaces entreprise.
+          </p>
+          <div className="meta">Besoin d'un compte ?</div>
+          <Link className="btn btn-outline" to="/register">
+            Creer un compte
+          </Link>
         </div>
-      </form>
+        <div className="authForm">
+          <Alert type={messageType || "info"}>{message}</Alert>
+          <form onSubmit={handleLogin}>
+            <div className="formRow">
+              <input
+                placeholder="username"
+                value={username}
+                onChange={(e) => setUsername(e.target.value)}
+              />
+              <input
+                type="password"
+                placeholder="password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+              />
+            </div>
+            <div className="formRow formRowSplit">
+              <label className="checkboxRow">
+                <input
+                  type="checkbox"
+                  checked={remember}
+                  onChange={(e) => setRemember(e.target.checked)}
+                />
+                <span>Se souvenir de moi</span>
+              </label>
+              <span className="linkMuted">Mot de passe oublie</span>
+            </div>
+            <button disabled={loading}>
+              {loading ? "Connexion..." : "Login"}
+            </button>
+          </form>
+        </div>
+      </div>
     </div>
   );
 }
