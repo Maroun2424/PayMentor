@@ -11,10 +11,8 @@ async function requireAuth(req, res, next) {
   const token = authHeader.split(" ")[1];
 
   try {
-    const payload = jwt.verify(
-      token,
-      process.env.JWT_SECRET || "SECRET_KEY"
-    );
+    const jwtSecret = process.env.JWT_SECRET;
+    const payload = jwt.verify(token, jwtSecret);
 
     const user = await User.findById(payload.id);
     if (!user) {

@@ -45,6 +45,20 @@
   margin-left: auto;
 }
 
+.navBadge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: #e8f3f1;
+  color: var(--primary);
+  font-weight: 700;
+  border: 1px solid #cfe6e2;
+  font-size: 12px;
+}
+
 .pageHeader {
   display: flex;
   align-items: center;
@@ -56,6 +70,19 @@
 .pageTitle {
   margin: 0;
   font-size: 28px;
+}
+
+.heroCard {
+  margin-bottom: 16px;
+}
+
+.heroTitle {
+  margin-bottom: 6px;
+  font-size: 32px;
+}
+
+.heroTagline {
+  margin: 0;
 }
 
 .card {
@@ -103,6 +130,24 @@
   flex-wrap: wrap;
 }
 
+.formRowSplit {
+  justify-content: space-between;
+  align-items: center;
+}
+
+.checkboxRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.linkMuted {
+  color: var(--muted);
+  font-size: 14px;
+}
+
 input,
 select {
   padding: 10px 12px;
@@ -111,6 +156,17 @@ select {
   background: #fff;
   color: var(--text);
   min-width: 200px;
+}
+
+textarea {
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: #fff;
+  color: var(--text);
+  min-width: 200px;
+  min-height: 120px;
+  width: 100%;
 }
 
 button,
@@ -133,7 +189,140 @@ button:hover,
   filter: brightness(0.95);
 }
 
+button:disabled {
+  opacity: 0.7;
+  cursor: not-allowed;
+}
+
 .btn-outline {
   background: transparent;
   color: var(--primary);
+}
+
+.statusBadge {
+  padding: 6px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+  border: 1px solid transparent;
+}
+
+.status-open {
+  background: #e0f2fe;
+  color: #075985;
+  border-color: #bae6fd;
+}
+
+.status-in_progress {
+  background: #fef3c7;
+  color: #92400e;
+  border-color: #fde68a;
+}
+
+.status-done {
+  background: #dcfce7;
+  color: #166534;
+  border-color: #bbf7d0;
+}
+
+.profileGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 16px;
+}
+
+.infoCard {
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 16px;
+  background: #fff;
+}
+
+.chipGroup {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.chip {
+  padding: 6px 10px;
+  border-radius: 999px;
+  background: #eef2f7;
+  color: #1f2937;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.linkList {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 12px;
+}
+
+.linkList a {
+  color: var(--primary);
+  font-weight: 600;
+}
+
+.reviewItem {
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+  margin-top: 12px;
+}
+
+.listRow {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  align-items: center;
+  padding: 10px 0;
+  border-top: 1px solid var(--border);
+}
+
+.formStack {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.actions {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 12px;
+}
+
+.authCard {
+  padding: 24px;
+}
+
+.authGrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 24px;
+  align-items: start;
+}
+
+.authInfo h2 {
+  margin-top: 0;
+}
+
+.authForm form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.demoBlock {
+  margin-top: 16px;
+  display: grid;
+  gap: 8px;
+}
+
+@media (max-width: 900px) {
+  .authGrid {
+    grid-template-columns: 1fr;
+  }
 }
