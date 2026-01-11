@@ -54,7 +54,7 @@ export default function Profile() {
     <div className="card">
       <div className="pageHeader">
         <h2 className="pageTitle">Mon profil</h2>
-        <Link className="btn btn-outline" to="/settings">
+        <Link className="btn btn-outline" to="/settings/profile">
           Modifier
         </Link>
       </div>

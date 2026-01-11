@@ -88,11 +88,15 @@ export default function NavBar() {
         {token && user?.role === "COMPANY" ? (
           <Link to="/company">Entreprise</Link>
         ) : null}
-        {token ? <Link to="/settings">Parametres</Link> : null}
+        {token ? <Link to="/settings/account">Parametres</Link> : null}
 
         <div className="spacer" />
 
-        {token && initials ? <span className="navBadge">{initials}</span> : null}
+        {token && initials ? (
+          <Link className="navBadge" to="/me">
+            {initials}
+          </Link>
+        ) : null}
         {token ? <button onClick={logout}>Logout</button> : null}
       </div>
     </div>

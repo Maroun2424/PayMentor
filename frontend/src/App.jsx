@@ -10,6 +10,7 @@ import Profile from "./pages/Profile";
 import Company from "./pages/Company";
 import MyDashboard from "./pages/MyDashboard";
 import Settings from "./pages/Settings";
+import AccountSettings from "./pages/AccountSettings";
 import PublicFreelance from "./pages/PublicFreelance";
 import PublicCompany from "./pages/PublicCompany";
 import Contact from "./pages/Contact";
@@ -136,9 +137,21 @@ export default function App() {
           />
           <Route
             path="/settings"
+            element={<Navigate to="/settings/profile" replace />}
+          />
+          <Route
+            path="/settings/profile"
             element={
               <PrivateRoute>
                 <Settings />
+              </PrivateRoute>
+            }
+          />
+          <Route
+            path="/settings/account"
+            element={
+              <PrivateRoute>
+                <AccountSettings />
               </PrivateRoute>
             }
           />

@@ -71,7 +71,7 @@ export default function Missions() {
         <div className="card">
           <div className="pageHeader">
             <h3 className="cardTitle">Missions recommandees</h3>
-            <Link className="btn btn-outline" to="/settings">
+            <Link className="btn btn-outline" to="/settings/profile">
               Completer mon profil
             </Link>
           </div>

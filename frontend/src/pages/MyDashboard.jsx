@@ -241,7 +241,7 @@ export default function MyDashboard() {
             <Link className="btn btn-outline" to="/profile">
               Mon profil
             </Link>
-            <Link className="btn btn-outline" to="/settings">
+            <Link className="btn btn-outline" to="/settings/account">
               Parametres
             </Link>
           </div>

@@ -10,6 +10,7 @@ const externalRoutes = require("./routes/external.routes");
 const applicationsRoutes = require("./routes/applications.routes");
 const reviewsRoutes = require("./routes/reviews.routes");
 const supportRoutes = require("./routes/support.routes");
+const accountRoutes = require("./routes/account.routes");
 
 require("./config/passport");
 
@@ -46,6 +47,7 @@ app.use("/external", externalRoutes);
 app.use(applicationsRoutes);
 app.use(reviewsRoutes);
 app.use(supportRoutes);
+app.use(accountRoutes);
 
 if (process.env.NODE_ENV === "production") {
   const frontendPath = path.join(__dirname, "../../frontend/dist");
