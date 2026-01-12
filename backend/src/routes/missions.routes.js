@@ -16,16 +16,41 @@ router.get("/", async (req, res) => {
 });
 
 router.post("/", requireAuth, requireRole("COMPANY"), async (req, res) => {
-  const { title, description, budget } = req.body;
+  const { title, description, budget, workMode, location, publishAt } = req.body;
 
   if (!title || !description || !budget) {
     return res.status(400).json({ message: "Missing required fields" });
+  }
+
+  const normalizedWorkMode =
+    workMode && typeof workMode === "string"
+      ? workMode.toUpperCase()
+      : "REMOTE";
+  if (!["REMOTE", "ONSITE"].includes(normalizedWorkMode)) {
+    return res.status(400).json({ message: "Invalid work mode" });
+  }
+  const normalizedLocation =
+    typeof location === "string" ? location.trim() : "";
+  if (normalizedWorkMode === "ONSITE" && !normalizedLocation) {
+    return res.status(400).json({ message: "Location required for onsite missions" });
+  }
+
+  let publishDate = undefined;
+  if (typeof publishAt === "string" && publishAt.trim().length > 0) {
+    const parsed = new Date(publishAt);
+    if (Number.isNaN(parsed.getTime())) {
+      return res.status(400).json({ message: "Invalid publish date" });
+    }
+    publishDate = parsed;
   }
 
   const mission = await Mission.create({
     title,
     description,
     budget,
+    workMode: normalizedWorkMode,
+    location: normalizedLocation,
+    publishAt: publishDate,
     company: req.user._id,
   });
 

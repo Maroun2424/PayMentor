@@ -38,6 +38,7 @@ function userResponse(user) {
     portfolioUrl: user.portfolioUrl,
     cvUrl: user.cvUrl,
     availability: user.availability,
+    balance: user.role === "FREELANCE" ? user.balance : undefined,
   };
 }
 

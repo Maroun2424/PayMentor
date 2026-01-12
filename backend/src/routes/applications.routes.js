@@ -52,17 +52,32 @@ router.patch(
       return res.status(error.code).json({ message: error.message });
     }
 
-    if (application.status !== "PENDING") {
-      return res.status(409).json({ message: "Decision already made" });
-    }
+  if (application.status !== "PENDING") {
+    return res.status(409).json({ message: "Decision already made" });
+  }
 
-    application.status = status;
-    await application.save();
-
-    if (status === "ACCEPTED" && application.mission) {
-      application.mission.status = "IN_PROGRESS";
-      await application.mission.save();
+  if (status === "ACCEPTED" && application.mission) {
+    const alreadyAccepted = await Application.findOne({
+      mission: application.mission._id,
+      status: "ACCEPTED",
+      _id: { $ne: application._id },
+    });
+    if (alreadyAccepted) {
+      return res.status(409).json({ message: "Freelance already selected" });
     }
+  }
+
+  application.status = status;
+  await application.save();
+
+  if (status === "ACCEPTED" && application.mission) {
+    application.mission.status = "IN_PROGRESS";
+    await application.mission.save();
+    await Application.updateMany(
+      { mission: application.mission._id, status: "PENDING", _id: { $ne: application._id } },
+      { $set: { status: "REJECTED" } }
+    );
+  }
 
     await application.populate(
       "freelance",
@@ -86,17 +101,30 @@ router.patch(
       return res.status(error.code).json({ message: error.message });
     }
 
-    if (application.status !== "PENDING") {
-      return res.status(409).json({ message: "Decision already made" });
-    }
+  if (application.status !== "PENDING") {
+    return res.status(409).json({ message: "Decision already made" });
+  }
 
-    application.status = "ACCEPTED";
-    await application.save();
+  const alreadyAccepted = await Application.findOne({
+    mission: application.mission._id,
+    status: "ACCEPTED",
+    _id: { $ne: application._id },
+  });
+  if (alreadyAccepted) {
+    return res.status(409).json({ message: "Freelance already selected" });
+  }
 
-    if (application.mission) {
-      application.mission.status = "IN_PROGRESS";
-      await application.mission.save();
-    }
+  application.status = "ACCEPTED";
+  await application.save();
+
+  if (application.mission) {
+    application.mission.status = "IN_PROGRESS";
+    await application.mission.save();
+    await Application.updateMany(
+      { mission: application.mission._id, status: "PENDING", _id: { $ne: application._id } },
+      { $set: { status: "REJECTED" } }
+    );
+  }
 
     await application.populate(
       "freelance",
