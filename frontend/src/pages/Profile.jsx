@@ -94,6 +94,15 @@ export default function Profile() {
                 </a>
               ) : null}
             </div>
+            {user.role === "FREELANCE" ? (
+              <>
+                <div className="meta">Solde gagne</div>
+                <div className="cardTitle">{user.balance ?? 0} EUR</div>
+                <p className="meta">
+                  Montant cumule via vos missions sur la plateforme.
+                </p>
+              </>
+            ) : null}
           </div>
           <div className="infoCard">
             <div className="meta">Competences</div>

@@ -1,5 +1,5 @@
 import { Navigate, Routes, Route, useNavigate } from "react-router-dom";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import "./App.css";
 import NavBar from "./NavBar";
 import Login from "./pages/Login";
@@ -20,6 +20,17 @@ import { isAuthenticated } from "./authStore";
 import { getMe } from "./api";
 
 export default function App() {
+  const [backendDown, setBackendDown] = useState(false);
+
+  useEffect(() => {
+    fetch("/api/health")
+      .then((res) => {
+        if (!res.ok) throw new Error("health fail");
+        setBackendDown(false);
+      })
+      .catch(() => setBackendDown(true));
+  }, []);
+
   function HomeRedirect() {
     return isAuthenticated() ? (
       <Navigate to="/missions" replace />
@@ -64,6 +75,11 @@ export default function App() {
     <div className="app">
       <NavBar />
       <main className="container">
+        {backendDown ? (
+          <div className="card" style={{ marginBottom: 12 }}>
+            <p className="muted">Backend indisponible. Veuillez reessayer plus tard.</p>
+          </div>
+        ) : null}
         <Routes>
           <Route path="/" element={<HomeRedirect />} />
           <Route

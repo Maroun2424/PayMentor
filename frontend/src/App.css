@@ -35,10 +35,111 @@
   color: var(--primary);
 }
 
+.nav a.active {
+  color: var(--primary);
+  border-bottom: 2px solid var(--primary);
+  padding-bottom: 4px;
+}
+
 .nav .brand {
   font-weight: 700;
   letter-spacing: 0.6px;
   color: var(--primary);
+}
+
+.navBell {
+  position: relative;
+}
+
+.navBell button {
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  font-size: 18px;
+}
+
+.navBell .badgeDot {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #2563eb;
+  border: 1px solid #fff;
+}
+
+.navBellMenu {
+  position: absolute;
+  right: 0;
+  margin-top: 10px;
+  width: 260px;
+  background: #fff;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  box-shadow: 0 10px 24px rgba(15, 23, 42, 0.12);
+  z-index: 20;
+}
+
+.navBellMenu h4 {
+  margin: 12px;
+  font-size: 14px;
+}
+
+.navBellMenu ul {
+  list-style: none;
+  padding: 0 12px 12px;
+  margin: 0;
+  display: grid;
+  gap: 8px;
+}
+
+.navBellMenu li {
+  font-size: 14px;
+  color: var(--text);
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: #f8fafc;
+  border: 1px solid var(--border);
+}
+
+.filterMenu {
+  position: absolute;
+  top: 48px;
+  left: 0;
+  width: min(420px, 92vw);
+  max-height: 460px;
+  overflow: auto;
+  background: #fff;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  box-shadow: 0 10px 24px rgba(15, 23, 42, 0.12);
+  z-index: 20;
+  padding: 12px;
+  display: grid;
+  gap: 12px;
+  box-sizing: border-box;
+}
+
+.filterSection {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+
+.filterSection .checkboxRow {
+  justify-content: space-between;
+  width: 100%;
+}
+
+.filterSection .checkboxRow input {
+  width: auto;
+  min-width: auto;
+}
+
+.filterMenu input {
+  width: 100%;
+  box-sizing: border-box;
 }
 
 .nav .spacer {
@@ -58,6 +159,11 @@
   border: 1px solid #cfe6e2;
   font-size: 12px;
   text-decoration: none;
+}
+
+.navBalance {
+  font-weight: 700;
+  color: var(--primary);
 }
 
 .pageHeader {
@@ -237,15 +343,63 @@ button:disabled {
 }
 
 .status-in_progress {
-  background: #fef3c7;
-  color: #92400e;
-  border-color: #fde68a;
+  background: #fff7ed;
+  color: #c2410c;
+  border-color: #fed7aa;
 }
 
 .status-done {
   background: #dcfce7;
   color: #166534;
   border-color: #bbf7d0;
+}
+
+.status-closed {
+  background: #fee2e2;
+  color: #b91c1c;
+  border-color: #fecaca;
+}
+
+.status-pending {
+  background: #eef2ff;
+  color: #3730a3;
+  border-color: #c7d2fe;
+}
+
+.status-accepted {
+  background: #ecfdf3;
+  color: #0f5132;
+  border-color: #b7f7d3;
+}
+
+.status-rejected {
+  background: #fef2f2;
+  color: #991b1b;
+  border-color: #fecaca;
+}
+
+.status-paid {
+  background: #dcfce7;
+  color: #166534;
+  border-color: #bbf7d0;
+}
+
+.status-not_applicable {
+  background: #e2e8f0;
+  color: #0f172a;
+  border-color: #cbd5e1;
+}
+
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: #f8fafc;
+  color: var(--text);
+  font-weight: 600;
 }
 
 .profileGrid {
@@ -355,6 +509,25 @@ button:disabled {
   margin-top: 16px;
   display: grid;
   gap: 8px;
+}
+
+.modalOverlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.35);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 30;
+}
+
+.modalCard {
+  background: #fff;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 18px;
+  width: min(420px, 90vw);
+  box-shadow: 0 20px 40px rgba(15, 23, 42, 0.18);
 }
 
 @media (max-width: 900px) {

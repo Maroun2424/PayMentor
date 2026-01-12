@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams } from "react-router-dom";
 import {
   applyToMission,
   getApplications,
@@ -7,12 +7,17 @@ import {
   getMe,
   getMyApplications,
   createReview,
-  updateApplication,
+  acceptApplication,
+  rejectApplication,
+  closeMission,
+  completeMission,
 } from "../api";
 import Alert from "../components/Alert";
+import { addNotification } from "../notifications";
 
 export default function MissionDetail() {
   const { id } = useParams();
+  const navigate = useNavigate();
   const [mission, setMission] = useState(null);
   const [loading, setLoading] = useState(true);
   const [message, setMessage] = useState("");
@@ -23,6 +28,7 @@ export default function MissionDetail() {
   const [appsLoading, setAppsLoading] = useState(false);
   const [user, setUser] = useState(null);
   const [myApplications, setMyApplications] = useState([]);
+  const [payment, setPayment] = useState(null);
   const [reviewForm, setReviewForm] = useState({
     appId: null,
     rating: "5",
@@ -30,6 +36,11 @@ export default function MissionDetail() {
   });
   const [reviewMessage, setReviewMessage] = useState("");
   const [reviewMessageType, setReviewMessageType] = useState("info");
+  const [closeLoading, setCloseLoading] = useState(false);
+  const [completeLoading, setCompleteLoading] = useState(false);
+  const [confirmReject, setConfirmReject] = useState(null);
+  const [confirmClose, setConfirmClose] = useState(false);
+  const [confirmComplete, setConfirmComplete] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -82,10 +93,16 @@ export default function MissionDetail() {
 
   async function handleApply() {
     setMessage("");
+    if (mission?.status !== "OPEN") {
+      setMessageType("error");
+      setMessage("Mission fermee aux candidatures.");
+      return;
+    }
     try {
       await applyToMission(id);
       setMessageType("success");
       setMessage("Candidature envoyee.");
+      addNotification({ type: "info", message: "Candidature envoyee" });
       if (user?.role === "FREELANCE") {
         const list = await getMyApplications();
         setMyApplications(Array.isArray(list) ? list : []);
@@ -114,12 +131,32 @@ export default function MissionDetail() {
   async function handleUpdate(appId, status) {
     setAppsMessage("");
     try {
-      const updated = await updateApplication(appId, status);
+      let updated;
+      if (status === "ACCEPTED") {
+        updated = await acceptApplication(appId);
+      } else if (status === "REJECTED") {
+        updated = await rejectApplication(appId);
+      } else {
+        return;
+      }
       setApplications((prev) =>
         prev.map((app) => (app._id === updated._id ? updated : app))
       );
       setAppsMessageType("success");
       setAppsMessage("Candidature mise a jour.");
+      if (status === "ACCEPTED") {
+        addNotification({ type: "success", message: "Candidature acceptee" });
+        try {
+          const refreshed = await getMissionById(id);
+          setMission(refreshed);
+        } catch (error) {
+          // keep existing state if refresh fails
+        }
+      }
+      if (status === "REJECTED") {
+        addNotification({ type: "info", message: "Candidature rejetee" });
+      }
+      await handleLoadApplications();
     } catch (error) {
       setAppsMessageType("error");
       setAppsMessage(error.message);
@@ -154,15 +191,111 @@ export default function MissionDetail() {
   const myApplication = myApplications.find(
     (app) => String(app.mission?._id || app.mission) === String(id)
   );
+  const acceptedApplication = applications.find(
+    (app) => app.status === "ACCEPTED"
+  );
+  const statusLabel = mission?.status || "OPEN";
+  const paymentStatus =
+    (payment && payment.status) ||
+    (statusLabel === "DONE"
+      ? "PAID"
+      : statusLabel === "CLOSED"
+      ? "NOT_APPLICABLE"
+      : "PENDING");
+  const displayStatus = statusLabel;
+  const canManageApplications = statusLabel === "OPEN";
+  const formatDate = (value) => {
+    if (!value) return "N/A";
+    const date = new Date(value);
+    if (Number.isNaN(date.getTime())) return "N/A";
+    return date.toLocaleDateString("fr-FR");
+  };
+
+  useEffect(() => {
+    if (!isCompanyOwner || !canManageApplications) return;
+    let timer = null;
+
+    const tick = () => {
+      handleLoadApplications().catch(() => {});
+      timer = setTimeout(tick, 10000);
+    };
+
+    tick();
+
+    return () => {
+      if (timer) clearTimeout(timer);
+    };
+  }, [isCompanyOwner, canManageApplications]);
+
+  useEffect(() => {
+    if (!isCompanyOwner || canManageApplications) return;
+    if (applications.length === 0) {
+      handleLoadApplications().catch(() => {});
+    }
+  }, [isCompanyOwner, canManageApplications, applications.length]);
+
+  async function handleCloseMission() {
+    setCloseLoading(true);
+    setMessage("");
+    try {
+      const updated = await closeMission(id);
+      if (updated?.mission) {
+        setMission(updated.mission);
+        setPayment(updated.payment || null);
+      } else {
+        setMission(updated);
+      }
+      setMessageType("success");
+      setMessage("Mission fermee.");
+      addNotification({ type: "success", message: "Mission fermee" });
+    } catch (error) {
+      setMessageType("error");
+      setMessage(error.message);
+    } finally {
+      setCloseLoading(false);
+    }
+  }
+
+  async function handleCompleteMission() {
+    setCompleteLoading(true);
+    setMessage("");
+    try {
+      const updated = await completeMission(id);
+      if (updated?.mission) {
+        setMission(updated.mission);
+        setPayment(updated.payment || null);
+      } else {
+        setMission(updated);
+      }
+      setMessageType("success");
+      setMessage("Mission terminee.");
+      addNotification({ type: "success", message: "Mission terminee" });
+    } catch (error) {
+      setMessageType("error");
+      setMessage(error.message);
+    } finally {
+      setCompleteLoading(false);
+    }
+  }
 
   return (
     <div>
       <div className="pageHeader">
         <h2 className="pageTitle">Detail mission</h2>
         <div className="inlineActions">
-          <Link className="btn btn-outline" to="/missions">
-            Retour
-          </Link>
+          <button className="btn btn-ghost" onClick={() => navigate(-1)}>
+            ← Retour
+          </button>
+          {user?.role === "COMPANY" ? (
+            <Link className="btn btn-outline" to="/dashboard">
+              Ouvrir le dashboard
+            </Link>
+          ) : null}
+          {user?.role === "FREELANCE" ? (
+            <Link className="btn btn-outline" to="/dashboard">
+              Mes candidatures
+            </Link>
+          ) : null}
         </div>
       </div>
 
@@ -179,12 +312,21 @@ export default function MissionDetail() {
           <div className="cardHeader">
             <h3 className="cardTitle">{mission.title}</h3>
             <span
-              className={`statusBadge status-${(mission.status || "OPEN").toLowerCase()}`}
+              className={`statusBadge status-${displayStatus.toLowerCase()}`}
             >
-              {mission.status}
+              {displayStatus}
             </span>
           </div>
           <div className="meta">Budget: {mission.budget} EUR</div>
+          <div className="meta">
+            Mode:{" "}
+            {mission.workMode === "ONSITE"
+              ? `Presentiel${mission.location ? ` - ${mission.location}` : ""}`
+              : "Distanciel"}
+          </div>
+          <div className="meta">
+            Publiee le: {formatDate(mission.publishAt || mission.createdAt)}
+          </div>
           <div className="meta">
             Entreprise:{" "}
             {mission.company?.companyName || mission.company?.username || "N/A"}
@@ -199,10 +341,67 @@ export default function MissionDetail() {
           ) : (
             <p className="cardBody muted">Aucune description disponible.</p>
           )}
+          <div className="card" style={{ marginTop: 12 }}>
+            <div className="cardHeader">
+              <h4 className="cardTitle">Paiement</h4>
+              <span
+                className={`statusBadge status-${paymentStatus.toLowerCase()}`}
+              >
+                {paymentStatus}
+              </span>
+            </div>
+            <div className="meta">
+              Montant:{" "}
+              {paymentStatus === "NOT_APPLICABLE"
+                ? "0 EUR"
+                : `${mission.budget} EUR`}{" "}
+              —{" "}
+              {paymentStatus === "PAID"
+                ? "Paye (mock)"
+                : paymentStatus === "NOT_APPLICABLE"
+                ? "Aucun paiement effectue"
+                : "En attente"}
+            </div>
+          </div>
+          {isCompanyOwner ? (
+            <div className="actions">
+              {displayStatus === "OPEN" ? (
+                <button
+                  className="btn btn-outline"
+                  onClick={() => {
+                    handleLoadApplications();
+                    setConfirmClose(true);
+                  }}
+                  disabled={closeLoading}
+                >
+                  {closeLoading ? "Fermeture..." : "Fermer la mission"}
+                </button>
+              ) : null}
+              {displayStatus === "IN_PROGRESS" ? (
+                <button
+                  className="btn"
+                  onClick={() => {
+                    handleLoadApplications();
+                    setConfirmComplete(true);
+                  }}
+                  disabled={completeLoading}
+                >
+                  {completeLoading ? "Finalisation..." : "Terminer la mission"}
+                </button>
+              ) : null}
+            </div>
+          ) : null}
           {user?.role === "FREELANCE" ? (
             <div className="actions">
-              <button onClick={handleApply} disabled={Boolean(myApplication)}>
-                {myApplication ? "Deja candidate" : "Candidater"}
+              <button
+                onClick={handleApply}
+                disabled={Boolean(myApplication) || displayStatus !== "OPEN"}
+              >
+                {displayStatus !== "OPEN"
+                  ? "Mission fermee"
+                  : myApplication
+                  ? "Deja candidate"
+                  : "Candidater"}
               </button>
             </div>
           ) : null}
@@ -218,9 +417,11 @@ export default function MissionDetail() {
         <div className="card">
           <div className="cardHeader">
             <h3 className="cardTitle">Candidatures</h3>
-            <button className="btn btn-outline" onClick={handleLoadApplications}>
-              {appsLoading ? "..." : "Charger"}
-            </button>
+            {canManageApplications ? (
+              <button className="btn btn-outline" onClick={handleLoadApplications}>
+                {appsLoading ? "..." : "Charger"}
+              </button>
+            ) : null}
           </div>
           <Alert type={appsMessageType}>{appsMessage}</Alert>
           <Alert type={reviewMessageType}>{reviewMessage}</Alert>
@@ -252,12 +453,26 @@ export default function MissionDetail() {
                   ) : null}
                 </div>
                 <div className="actions">
-                  <button onClick={() => handleUpdate(app._id, "ACCEPTED")}>
-                    Accepter
-                  </button>
-                  <button onClick={() => handleUpdate(app._id, "REJECTED")}>
-                    Refuser
-                  </button>
+                  <span
+                    className={`statusBadge status-${(app.status || "PENDING").toLowerCase()}`}
+                  >
+                    {app.status}
+                  </span>
+                  {canManageApplications && app.status === "PENDING" ? (
+                    <>
+                      <button
+                        onClick={() => handleUpdate(app._id, "ACCEPTED")}
+                      >
+                        Accepter
+                      </button>
+                      <button
+                        className="btn btn-outline"
+                        onClick={() => setConfirmReject(app._id)}
+                      >
+                        Refuser
+                      </button>
+                    </>
+                  ) : null}
                 </div>
               </div>
               {app.status === "ACCEPTED" ? (
@@ -321,6 +536,84 @@ export default function MissionDetail() {
               ) : null}
             </div>
           ))}
+        </div>
+      ) : null}
+
+      {confirmReject ? (
+        <div className="modalOverlay">
+          <div className="modalCard">
+            <h4>Rejeter cette candidature ?</h4>
+            <p className="muted">
+              Cette action est definitive. Confirmez-vous le rejet ?
+            </p>
+            <div className="actions">
+              <button className="btn btn-outline" onClick={() => setConfirmReject(null)}>
+                Annuler
+              </button>
+              <button
+                onClick={() => {
+                  handleUpdate(confirmReject, "REJECTED");
+                  setConfirmReject(null);
+                }}
+              >
+                Confirmer le rejet
+              </button>
+            </div>
+          </div>
+        </div>
+      ) : null}
+
+      {confirmClose ? (
+        <div className="modalOverlay">
+          <div className="modalCard">
+            <h4>Fermer la mission ?</h4>
+            <p className="muted">
+              La mission ne pourra plus recevoir de candidatures.{" "}
+              {acceptedApplication
+                ? `Cette action declenchera le paiement de ${mission.budget} EUR au freelance selectionne.`
+                : "Aucun paiement ne sera effectue (aucun freelance selectionne)."}
+            </p>
+            <div className="actions">
+              <button className="btn btn-outline" onClick={() => setConfirmClose(false)}>
+                Annuler
+              </button>
+              <button
+                onClick={() => {
+                  handleCloseMission();
+                  setConfirmClose(false);
+                }}
+              >
+                Confirmer
+              </button>
+            </div>
+          </div>
+        </div>
+      ) : null}
+
+      {confirmComplete ? (
+        <div className="modalOverlay">
+          <div className="modalCard">
+            <h4>Terminer la mission ?</h4>
+            <p className="muted">
+              Le statut passera a DONE.{" "}
+              {acceptedApplication
+                ? `Cette action declenchera le paiement de ${mission.budget} EUR au freelance selectionne.`
+                : "Aucun paiement ne sera effectue (aucun freelance selectionne)."}
+            </p>
+            <div className="actions">
+              <button className="btn btn-outline" onClick={() => setConfirmComplete(false)}>
+                Annuler
+              </button>
+              <button
+                onClick={() => {
+                  handleCompleteMission();
+                  setConfirmComplete(false);
+                }}
+              >
+                Confirmer
+              </button>
+            </div>
+          </div>
         </div>
       ) : null}
     </div>

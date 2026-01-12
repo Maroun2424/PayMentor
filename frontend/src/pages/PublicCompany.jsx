@@ -1,10 +1,11 @@
 import { useEffect, useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams } from "react-router-dom";
 import api, { getCompanyPublic } from "../api";
 import Alert from "../components/Alert";
 
 export default function PublicCompany() {
   const { id } = useParams();
+  const navigate = useNavigate();
   const [company, setCompany] = useState(null);
   const [missions, setMissions] = useState([]);
   const [message, setMessage] = useState("");
@@ -41,9 +42,14 @@ export default function PublicCompany() {
     <div className="card">
       <div className="pageHeader">
         <h2 className="pageTitle">Entreprise</h2>
-        <Link className="btn btn-outline" to="/missions">
-          Retour aux missions
-        </Link>
+        <div className="inlineActions">
+          <button className="btn btn-ghost" onClick={() => navigate(-1)}>
+            ← Retour
+          </button>
+          <Link className="btn btn-outline" to="/missions">
+            Missions
+          </Link>
+        </div>
       </div>
       {loading ? <p className="muted">Chargement...</p> : null}
       <Alert type="error">{message}</Alert>

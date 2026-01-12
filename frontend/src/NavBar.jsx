@@ -1,12 +1,16 @@
 import { useEffect, useMemo, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import api from "./api";
 import { clearToken, getToken } from "./authStore";
+import { getNotifications, clearNotifications } from "./notifications";
 
 export default function NavBar() {
   const [token, setToken] = useState(getToken());
   const [user, setUser] = useState(null);
+  const [notifications, setNotifications] = useState(getNotifications());
+  const [showNotif, setShowNotif] = useState(false);
   const navigate = useNavigate();
+  const location = useLocation();
 
   useEffect(() => {
     function syncToken() {
@@ -14,11 +18,9 @@ export default function NavBar() {
     }
 
     window.addEventListener("auth:changed", syncToken);
-    window.addEventListener("storage", syncToken);
 
     return () => {
       window.removeEventListener("auth:changed", syncToken);
-      window.removeEventListener("storage", syncToken);
     };
   }, []);
 
@@ -29,28 +31,48 @@ export default function NavBar() {
       return;
     }
 
-    api
-      .get("/me")
-      .then((res) => {
-        if (active) {
-          setUser(res.data);
-        }
-      })
-      .catch((error) => {
-        if (!active) return;
-        if (error?.response?.status === 401) {
-          clearToken();
-          setUser(null);
-          navigate("/login");
-          return;
-        }
-        setUser(null);
-      });
+    const load = () =>
+      api
+        .get("/me")
+        .then((res) => {
+          if (active) {
+            setUser(res.data);
+          }
+        })
+        .catch((error) => {
+          if (!active) return;
+          if (error?.response?.status === 401) {
+            clearToken();
+            setUser(null);
+            navigate("/login");
+            return;
+          }
+        });
+
+    load();
+    const timer = setInterval(load, 15000);
 
     return () => {
       active = false;
+      clearInterval(timer);
     };
   }, [token, navigate]);
+
+  useEffect(() => {
+    // simulate initial seed
+    setNotifications(getNotifications());
+  }, []);
+
+  useEffect(() => {
+    // clear notifications on navigation to avoid accumulation
+    setNotifications([]);
+    clearNotifications();
+  }, [location.pathname]);
+
+  function isActive(path) {
+    if (path === "/missions" && location.pathname === "/") return true;
+    return location.pathname === path || location.pathname.startsWith(path + "/");
+  }
 
   const initials = useMemo(() => {
     if (!user) return "";
@@ -78,19 +100,73 @@ export default function NavBar() {
         <Link className="brand" to="/missions">
           PayMentor
         </Link>
-        <Link to="/missions">Missions</Link>
-        {!token ? <Link to="/login">Login</Link> : null}
-        {!token ? <Link to="/register">Register</Link> : null}
-        {token ? <Link to="/dashboard">Dashboard</Link> : null}
+        <Link className={isActive("/missions") ? "active" : ""} to="/missions">
+          Missions
+        </Link>
+        {token ? (
+          <Link className={isActive("/dashboard") ? "active" : ""} to="/dashboard">
+            Dashboard
+          </Link>
+        ) : null}
         {token && user?.role === "FREELANCE" ? (
-          <Link to="/profile">Profil</Link>
+          <Link className={isActive("/profile") ? "active" : ""} to="/profile">
+            Profil
+          </Link>
         ) : null}
         {token && user?.role === "COMPANY" ? (
-          <Link to="/company">Entreprise</Link>
+          <Link className={isActive("/company") ? "active" : ""} to="/company">
+            Entreprise
+          </Link>
         ) : null}
-        {token ? <Link to="/settings/account">Parametres</Link> : null}
+        {!token ? (
+          <Link className={isActive("/login") ? "active" : ""} to="/login">
+            Login
+          </Link>
+        ) : null}
+        {!token ? (
+          <Link className={isActive("/register") ? "active" : ""} to="/register">
+            Register
+          </Link>
+        ) : null}
+        {token ? (
+          <Link
+            className={isActive("/settings/account") ? "active" : ""}
+            to="/settings/account"
+          >
+            Parametres
+          </Link>
+        ) : null}
 
         <div className="spacer" />
+
+        {token && user?.role === "FREELANCE" ? (
+          <span className="navBalance">
+            {user.balance ?? 0} €
+          </span>
+        ) : null}
+
+        {token ? (
+          <div className="navBell">
+            <button onClick={() => setShowNotif((prev) => !prev)} aria-label="Notifications">
+              🔔
+            </button>
+            {notifications.length > 0 ? <span className="badgeDot" /> : null}
+            {showNotif ? (
+              <div className="navBellMenu">
+                <h4>Notifications</h4>
+                <ul>
+                  {notifications.length === 0 ? (
+                    <li>Aucune notification</li>
+                  ) : (
+                    notifications.slice(0, 6).map((n) => (
+                      <li key={n.id}>{n.message}</li>
+                    ))
+                  )}
+                </ul>
+              </div>
+            ) : null}
+          </div>
+        ) : null}
 
         {token && initials ? (
           <Link className="navBadge" to="/me">

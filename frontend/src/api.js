@@ -126,6 +126,28 @@ export async function createMission(payload) {
   }
 }
 
+export async function closeMission(id) {
+  try {
+    const res = await api.patch(`/missions/${id}/close`);
+    return res.data;
+  } catch (error) {
+    throw new Error(
+      getErrorMessage(error, "Impossible de fermer la mission.")
+    );
+  }
+}
+
+export async function completeMission(id) {
+  try {
+    const res = await api.patch(`/missions/${id}/complete`);
+    return res.data;
+  } catch (error) {
+    throw new Error(
+      getErrorMessage(error, "Impossible de terminer la mission.")
+    );
+  }
+}
+
 export async function applyToMission(id) {
   try {
     const res = await api.post(`/missions/${id}/apply`);
@@ -164,6 +186,28 @@ export async function updateApplication(appId, status) {
   } catch (error) {
     throw new Error(
       getErrorMessage(error, "Impossible de mettre a jour la candidature.")
+    );
+  }
+}
+
+export async function acceptApplication(appId) {
+  try {
+    const res = await api.patch(`/applications/${appId}/accept`);
+    return res.data;
+  } catch (error) {
+    throw new Error(
+      getErrorMessage(error, "Impossible d'accepter la candidature.")
+    );
+  }
+}
+
+export async function rejectApplication(appId) {
+  try {
+    const res = await api.patch(`/applications/${appId}/reject`);
+    return res.data;
+  } catch (error) {
+    throw new Error(
+      getErrorMessage(error, "Impossible de rejeter la candidature.")
     );
   }
 }

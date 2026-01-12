@@ -1,10 +1,11 @@
 import { useEffect, useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams } from "react-router-dom";
 import { getFreelancePublic, getFreelanceReviews } from "../api";
 import Alert from "../components/Alert";
 
 export default function PublicFreelance() {
   const { id } = useParams();
+  const navigate = useNavigate();
   const [freelance, setFreelance] = useState(null);
   const [reviews, setReviews] = useState([]);
   const [stats, setStats] = useState({ avg: 0, count: 0 });
@@ -39,9 +40,14 @@ export default function PublicFreelance() {
     <div className="card">
       <div className="pageHeader">
         <h2 className="pageTitle">Profil freelance</h2>
-        <Link className="btn btn-outline" to="/missions">
-          Retour aux missions
-        </Link>
+        <div className="inlineActions">
+          <button className="btn btn-ghost" onClick={() => navigate(-1)}>
+            ← Retour
+          </button>
+          <Link className="btn btn-outline" to="/missions">
+            Missions
+          </Link>
+        </div>
       </div>
       {loading ? <p className="muted">Chargement...</p> : null}
       <Alert type="error">{message}</Alert>
